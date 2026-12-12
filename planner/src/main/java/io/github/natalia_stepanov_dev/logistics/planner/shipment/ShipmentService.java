@@ -16,8 +16,15 @@ class ShipmentService implements ShipmentApi {
     @Override
     public Registration register(RegisterShipment command) {
         return shipments.findBySourceChannelAndExternalRef(command.sourceChannel(), command.externalRef())
-            .map(shipment -> new Registration(shipment.shipmentNumber(), false))
+            .map(shipment -> existing(shipment, command))
             .orElseGet(() -> create(command));
+    }
+
+    private Registration existing(Shipment shipment, RegisterShipment command) {
+        if (shipment.hasSameData(command)) {
+            return new Registration(shipment.shipmentNumber(), false);
+        }
+        throw new ShipmentConflictException(command.sourceChannel(), command.externalRef());
     }
 
     private Registration create(RegisterShipment command) {

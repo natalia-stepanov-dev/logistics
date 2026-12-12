@@ -70,6 +70,17 @@ public class Shipment {
         this.updatedAt = now;
     }
 
+    boolean hasSameData(RegisterShipment command) {
+        return senderName.equals(command.senderName())
+            && recipientName.equals(command.recipient().name())
+            && street.equals(command.recipient().street())
+            && zip.equals(command.recipient().zip())
+            && city.equals(command.recipient().city())
+            && loadingMeters.compareTo(command.load().loadingMeters()) == 0
+            && weightKg == command.load().weightKg()
+            && product == command.product();
+    }
+
     String shipmentNumber() {
         return shipmentNumber;
     }

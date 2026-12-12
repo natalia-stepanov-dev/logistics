@@ -56,6 +56,17 @@ class ErpIntakeTests {
             .bodyJson().extractingPath("$.shipmentNumber").isEqualTo(number);
     }
 
+    @Test
+    void rejectsSameDeliveryNoteWithDifferentData() throws IOException {
+        var order = erpOrderWithNewDeliveryNote();
+        send(order);
+
+        var changed = (ObjectNode) jsonMapper.readTree(order);
+        ((ObjectNode) changed.get("load")).put("weightKg", 999);
+
+        assertThat(send(changed.toString())).hasStatus(HttpStatus.CONFLICT);
+    }
+
     private MvcTestResult send(String order) {
         return mvc.post().uri("/api/inbound/erp")
             .contentType(MediaType.APPLICATION_JSON)

@@ -5,6 +5,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import io.github.natalia_stepanov_dev.logistics.planner.shipment.ShipmentConflictException;
 
 import io.github.natalia_stepanov_dev.logistics.planner.shipment.ShipmentApi;
 
@@ -22,6 +25,11 @@ class ErpIntakeController {
         var registration = shipments.register(order.toCommand());
         var status = registration.created() ? HttpStatus.CREATED : HttpStatus.OK;
         return ResponseEntity.status(status).body(new RegistrationResponse(registration.shipmentNumber()));
+    }
+
+    @ExceptionHandler(ShipmentConflictException.class)
+    ProblemDetail conflict(ShipmentConflictException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     record RegistrationResponse(String shipmentNumber) {
