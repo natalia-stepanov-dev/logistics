@@ -1,0 +1,10 @@
+{
+    "deliveryNoteNumber": "LS-2026-004711",
+    "sender": { "name": "Muster Maschinenbau GmbH" },
+    "recipient": {
+        "name": "Werkstatt Beispiel GmbH",
+        "address": { "street": "Industriestraße 12", "zip": "86150", "city": "Augsburg" }
+    },
+    "load": { "loadingMeters": 0.8, "weightKg": 380 },
+    "product": "STANDARD"
+}
