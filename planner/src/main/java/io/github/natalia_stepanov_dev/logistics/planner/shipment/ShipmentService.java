@@ -1,7 +1,9 @@
 package io.github.natalia_stepanov_dev.logistics.planner.shipment;
 
 import java.time.Instant;
+import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -15,7 +17,7 @@ class ShipmentService implements ShipmentApi {
 
     @Override
     public Registration register(RegisterShipment command) {
-        return shipments.findBySourceChannelAndExternalRef(command.sourceChannel(), command.externalRef())
+        return find(command)
             .map(shipment -> existing(shipment, command))
             .orElseGet(() -> create(command));
     }
@@ -29,7 +31,19 @@ class ShipmentService implements ShipmentApi {
 
     private Registration create(RegisterShipment command) {
         var number = "NP%010d".formatted(shipments.nextShipmentNumber());
-        shipments.save(new Shipment(number, command, Instant.now()));
-        return new Registration(number, true);
+        try {
+            shipments.save(new Shipment(number, command, Instant.now()));
+            return new Registration(number, true);
+        } catch (DataIntegrityViolationException e) {
+            // a parallel request saved the same delivery note first
+            return find(command)
+                .map(shipment -> existing(shipment, command))
+                .orElseThrow(() -> e);
+        }
     }
+
+    private Optional<Shipment> find(RegisterShipment command) {
+        return shipments.findBySourceChannelAndExternalRef(command.sourceChannel(), command.externalRef());
+    }
+
 }

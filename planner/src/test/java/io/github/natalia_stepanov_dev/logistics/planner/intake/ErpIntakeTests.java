@@ -17,6 +17,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.RepeatedTest;
+
 import com.jayway.jsonpath.JsonPath;
 
 import io.github.natalia_stepanov_dev.logistics.planner.TestcontainersConfiguration;
@@ -49,7 +54,7 @@ class ErpIntakeTests {
     @Test
     void returnsSameNumberWhenOrderIsSentAgain() throws IOException {
         var order = erpOrderWithNewDeliveryNote();
-        String number = JsonPath.read(send(order).getResponse().getContentAsString(), "$.shipmentNumber");
+        var number = numberOf(send(order));
 
         assertThat(send(order))
             .hasStatus(HttpStatus.OK)
@@ -70,7 +75,7 @@ class ErpIntakeTests {
     @Test
     void ignoresSpacesAroundDeliveryNoteNumber() throws IOException {
         var order = erpOrderWithNewDeliveryNote();
-        String number = JsonPath.read(send(order).getResponse().getContentAsString(), "$.shipmentNumber");
+        var number = numberOf(send(order));
 
         var withSpaces = (ObjectNode) jsonMapper.readTree(order);
         String deliveryNote = JsonPath.read(order, "$.deliveryNoteNumber");
@@ -81,11 +86,39 @@ class ErpIntakeTests {
             .bodyJson().extractingPath("$.shipmentNumber").isEqualTo(number);
     }
 
+    @RepeatedTest(5)
+    void registersParallelDuplicatesOnce() throws Exception {
+        var order = erpOrderWithNewDeliveryNote();
+        var start = new CountDownLatch(1);
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> {
+                start.await();
+                return send(order);
+            });
+            var second = executor.submit(() -> {
+                start.await();
+                return send(order);
+            });
+            start.countDown();
+
+            var a = first.get();
+            var b = second.get();
+            assertThat(List.of(a.getResponse().getStatus(), b.getResponse().getStatus()))
+                .containsExactlyInAnyOrder(201, 200);
+            assertThat(numberOf(a)).isEqualTo(numberOf(b));
+        }
+    }
+
     private MvcTestResult send(String order) {
         return mvc.post().uri("/api/inbound/erp")
             .contentType(MediaType.APPLICATION_JSON)
             .content(order)
             .exchange();
+    }
+
+    private String numberOf(MvcTestResult result) throws IOException {
+        return JsonPath.read(result.getResponse().getContentAsString(), "$.shipmentNumber");
     }
 
     // Each test uses its own delivery note number, so tests do not depend on each other.
