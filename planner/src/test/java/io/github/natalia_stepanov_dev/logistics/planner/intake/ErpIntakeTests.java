@@ -67,6 +67,20 @@ class ErpIntakeTests {
         assertThat(send(changed.toString())).hasStatus(HttpStatus.CONFLICT);
     }
 
+    @Test
+    void ignoresSpacesAroundDeliveryNoteNumber() throws IOException {
+        var order = erpOrderWithNewDeliveryNote();
+        String number = JsonPath.read(send(order).getResponse().getContentAsString(), "$.shipmentNumber");
+
+        var withSpaces = (ObjectNode) jsonMapper.readTree(order);
+        String deliveryNote = JsonPath.read(order, "$.deliveryNoteNumber");
+        withSpaces.put("deliveryNoteNumber", " " + deliveryNote + " ");
+
+        assertThat(send(withSpaces.toString()))
+            .hasStatus(HttpStatus.OK)
+            .bodyJson().extractingPath("$.shipmentNumber").isEqualTo(number);
+    }
+
     private MvcTestResult send(String order) {
         return mvc.post().uri("/api/inbound/erp")
             .contentType(MediaType.APPLICATION_JSON)
