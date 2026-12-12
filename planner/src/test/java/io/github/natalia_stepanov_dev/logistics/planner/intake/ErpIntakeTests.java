@@ -15,6 +15,9 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import com.jayway.jsonpath.JsonPath;
 
 import io.github.natalia_stepanov_dev.logistics.planner.TestcontainersConfiguration;
 import tools.jackson.databind.json.JsonMapper;
@@ -38,11 +41,26 @@ class ErpIntakeTests {
     void registersShipmentAndReturnsItsNumber() throws IOException {
         var order = erpOrderWithNewDeliveryNote();
 
-        assertThat(mvc.post().uri("/api/inbound/erp")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(order))
+        assertThat(send(order))
             .hasStatus(HttpStatus.CREATED)
             .bodyJson().extractingPath("$.shipmentNumber").asString().matches("NP\\d{10}");
+    }
+
+    @Test
+    void returnsSameNumberWhenOrderIsSentAgain() throws IOException {
+        var order = erpOrderWithNewDeliveryNote();
+        String number = JsonPath.read(send(order).getResponse().getContentAsString(), "$.shipmentNumber");
+
+        assertThat(send(order))
+            .hasStatus(HttpStatus.OK)
+            .bodyJson().extractingPath("$.shipmentNumber").isEqualTo(number);
+    }
+
+    private MvcTestResult send(String order) {
+        return mvc.post().uri("/api/inbound/erp")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(order)
+            .exchange();
     }
 
     // Each test uses its own delivery note number, so tests do not depend on each other.

@@ -14,10 +14,15 @@ class ShipmentService implements ShipmentApi {
     }
 
     @Override
-    public String register(RegisterShipment command) {
-        var number = "NP%010d".formatted(shipments.nextShipmentNumber());
-        shipments.save(new Shipment(number, command, Instant.now()));
-        return number;
+    public Registration register(RegisterShipment command) {
+        return shipments.findBySourceChannelAndExternalRef(command.sourceChannel(), command.externalRef())
+            .map(shipment -> new Registration(shipment.shipmentNumber(), false))
+            .orElseGet(() -> create(command));
     }
 
+    private Registration create(RegisterShipment command) {
+        var number = "NP%010d".formatted(shipments.nextShipmentNumber());
+        shipments.save(new Shipment(number, command, Instant.now()));
+        return new Registration(number, true);
+    }
 }
