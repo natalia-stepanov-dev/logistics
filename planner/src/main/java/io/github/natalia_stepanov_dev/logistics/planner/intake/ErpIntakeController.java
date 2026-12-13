@@ -1,15 +1,14 @@
 package io.github.natalia_stepanov_dev.logistics.planner.intake;
 
+import io.github.natalia_stepanov_dev.logistics.planner.shipment.ShipmentApi;
+import io.github.natalia_stepanov_dev.logistics.planner.shipment.ShipmentConflictException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import io.github.natalia_stepanov_dev.logistics.planner.shipment.ShipmentConflictException;
-
-import io.github.natalia_stepanov_dev.logistics.planner.shipment.ShipmentApi;
 
 @RestController
 class ErpIntakeController {
@@ -20,7 +19,7 @@ class ErpIntakeController {
         this.shipments = shipments;
     }
 
-    @PostMapping("/api/inbound/erp")
+    @PostMapping("/api/v1/inbound/erp")
     ResponseEntity<RegistrationResponse> register(@RequestBody ErpShipmentOrder order) {
         var registration = shipments.register(order.toCommand());
         var status = registration.created() ? HttpStatus.CREATED : HttpStatus.OK;

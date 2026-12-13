@@ -3,8 +3,14 @@ package io.github.natalia_stepanov_dev.logistics.planner.intake;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 
+import com.jayway.jsonpath.JsonPath;
+import io.github.natalia_stepanov_dev.logistics.planner.TestcontainersConfiguration;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,15 +22,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
-
-import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import org.junit.jupiter.api.RepeatedTest;
-
-import com.jayway.jsonpath.JsonPath;
-
-import io.github.natalia_stepanov_dev.logistics.planner.TestcontainersConfiguration;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -111,7 +108,7 @@ class ErpIntakeTests {
     }
 
     private MvcTestResult send(String order) {
-        return mvc.post().uri("/api/inbound/erp")
+        return mvc.post().uri("/api/v1/inbound/erp")
             .contentType(MediaType.APPLICATION_JSON)
             .content(order)
             .exchange();
