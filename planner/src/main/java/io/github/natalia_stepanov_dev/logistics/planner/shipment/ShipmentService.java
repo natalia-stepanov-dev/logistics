@@ -3,16 +3,22 @@ package io.github.natalia_stepanov_dev.logistics.planner.shipment;
 import java.time.Instant;
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 class ShipmentService implements ShipmentApi {
 
     private final ShipmentRepository shipments;
+    private final TransactionTemplate transactions;
+    private final ApplicationEventPublisher events;
 
-    ShipmentService(ShipmentRepository shipments) {
+    ShipmentService(ShipmentRepository shipments, TransactionTemplate transactions, ApplicationEventPublisher events) {
         this.shipments = shipments;
+        this.transactions = transactions;
+        this.events = events;
     }
 
     @Override
@@ -32,7 +38,10 @@ class ShipmentService implements ShipmentApi {
     private Registration create(RegisterShipment command) {
         var number = "NP%010d".formatted(shipments.nextShipmentNumber());
         try {
-            shipments.save(new Shipment(number, command, Instant.now()));
+            transactions.executeWithoutResult(status -> {
+                var shipment = shipments.save(new Shipment(number, command, Instant.now()));
+                events.publishEvent(shipment.registered());
+            });
             return new Registration(number, true);
         } catch (DataIntegrityViolationException e) {
             // a parallel request saved the same delivery note first

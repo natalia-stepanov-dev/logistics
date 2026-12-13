@@ -81,6 +81,10 @@ public class Shipment {
             && product == command.product();
     }
 
+    ShipmentRegistered registered() {
+        return new ShipmentRegistered(shipmentNumber, zip, status, statusSeq, createdAt);
+    }
+
     String shipmentNumber() {
         return shipmentNumber;
     }
