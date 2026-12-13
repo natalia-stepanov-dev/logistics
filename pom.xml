@@ -17,6 +17,11 @@
 
     <properties>
         <java.version>21</java.version>
+        <tomcat.version>11.0.29</tomcat.version>
+        <hibernate.version>7.4.17.Final</hibernate.version>
+        <mssql-jdbc.version>13.6.0.jre11</mssql-jdbc.version>
+        <commons-codec.version>1.23.0</commons-codec.version>
+        <logback.version>1.6.6</logback.version>
     </properties>
 
     <modules>
@@ -33,6 +38,11 @@
                 <groupId>com.tngtech.archunit</groupId>
                 <artifactId>archunit</artifactId>
                 <version>1.5.1</version>
+            </dependency>
+            <dependency>
+                <groupId>org.objenesis</groupId>
+                <artifactId>objenesis</artifactId>
+                <version>3.6</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
