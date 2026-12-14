@@ -83,6 +83,42 @@ class ErpIntakeTests {
             .bodyJson().extractingPath("$.shipmentNumber").isEqualTo(number);
     }
 
+    @Test
+    void rejectsWrongZipWithoutReturningIt() throws IOException {
+        var order = (ObjectNode) jsonMapper.readTree(erpOrderWithNewDeliveryNote());
+        ((ObjectNode) order.get("recipient").get("address")).put("zip", "123456");
+
+        var result = send(order.toString());
+
+        assertThat(result)
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .bodyJson().extractingPath("$.errors[*].field").asArray().contains("recipient.address.zip");
+
+        assertThat(result).bodyText().doesNotContain("123456");
+    }
+
+    @Test
+    void rejectsOrderWithoutRecipient() throws IOException {
+        var order = (ObjectNode) jsonMapper.readTree(erpOrderWithNewDeliveryNote());
+        order.remove("recipient");
+
+        assertThat(send(order.toString()))
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .bodyJson().extractingPath("$.errors[*].field").asArray().contains("recipient");
+    }
+
+    @Test
+    void rejectsUnknownProduct() throws IOException {
+        var order = (ObjectNode) jsonMapper.readTree(erpOrderWithNewDeliveryNote());
+        order.put("product", "EXPRESS");
+
+        assertThat(send(order.toString()))
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
     @RepeatedTest(5)
     void registersParallelDuplicatesOnce() throws Exception {
         var order = erpOrderWithNewDeliveryNote();
